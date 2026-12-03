@@ -312,44 +312,92 @@ Future<ServerStatus> queryServer(String address) async {
     if (srv != null) (host, port) = srv;
   }
   final realPort = port ?? 25565;
-  final started = DateTime.now();
   Socket sock;
   try {
     sock = await Socket.connect(host, realPort, timeout: const Duration(seconds: 5));
   } catch (e) {
     throw Exception(tr.toolboxCantConnect(e));
   }
-  final latency = DateTime.now().difference(started).inMilliseconds;
+  // 延迟按游戏内服务器列表的测法：状态响应之后发 Ping 包，量来回时间。
+  // 不用建立 TCP 连接的时间：开着代理（TUN / 虚拟 IP）时连接在本机就完成了，只有一两毫秒（#132）
   final done = Completer<ServerStatus>();
   final buf = <int>[];
+  final clock = Stopwatch();
+  ServerStatus? status;
+  int? statusRtt;
+  List<int>? payload;
+  // 状态到了但 2 秒内没有 Pong：用状态请求的来回时间
+  Timer? pongWait;
+  void finish(int latency) {
+    if (done.isCompleted || status == null) return;
+    final st = status!;
+    done.complete(
+      ServerStatus(
+        online: st.online,
+        max: st.max,
+        version: st.version,
+        motd: st.motd,
+        latency: latency,
+        favicon: st.favicon,
+      ),
+    );
+  }
+
   sock.listen(
     (d) {
       buf.addAll(d);
       try {
-        final len = _readVarint(buf, 0);
-        if (len == null || buf.length < len.$2 + len.$1) return;
-        final id = _readVarint(buf, len.$2)!;
-        final strLen = _readVarint(buf, id.$2)!;
-        final s = jsonDecode(utf8.decode(buf.sublist(strLen.$2, strLen.$2 + strLen.$1))) as Map<String, dynamic>;
-        final fav = s['favicon'];
-        done.complete(
-          ServerStatus(
-            online: ((s['players'] as Map?)?['online'] as num?)?.toInt() ?? 0,
-            max: ((s['players'] as Map?)?['max'] as num?)?.toInt() ?? 0,
-            version: '${(s['version'] as Map?)?['name'] ?? tr.loaderNamesUnknown}',
-            motd: _flatten(s['description']).trim(),
-            latency: latency,
-            favicon: fav is String && fav.startsWith('data:image/png;base64,')
-                ? base64Decode(fav.substring('data:image/png;base64,'.length).replaceAll('\n', ''))
-                : null,
-          ),
-        );
+        while (true) {
+          final len = _readVarint(buf, 0);
+          if (len == null || buf.length < len.$2 + len.$1) return;
+          final body = buf.sublist(len.$2, len.$2 + len.$1);
+          buf.removeRange(0, len.$2 + len.$1);
+          final id = _readVarint(body, 0)!;
+          if (status == null && id.$1 == 0) {
+            statusRtt = clock.elapsedMilliseconds;
+            final strLen = _readVarint(body, id.$2)!;
+            final s = jsonDecode(utf8.decode(body.sublist(strLen.$2, strLen.$2 + strLen.$1))) as Map<String, dynamic>;
+            final fav = s['favicon'];
+            status = ServerStatus(
+              online: ((s['players'] as Map?)?['online'] as num?)?.toInt() ?? 0,
+              max: ((s['players'] as Map?)?['max'] as num?)?.toInt() ?? 0,
+              version: '${(s['version'] as Map?)?['name'] ?? tr.loaderNamesUnknown}',
+              motd: _flatten(s['description']).trim(),
+              latency: 0,
+              favicon: fav is String && fav.startsWith('data:image/png;base64,')
+                  ? base64Decode(fav.substring('data:image/png;base64,'.length).replaceAll('\n', ''))
+                  : null,
+            );
+            clock.reset();
+            // Ping Request（0x01）：负载是一个 Long，按惯例用当前时间戳；服务器要在 Pong Response 里原样返回
+            final ts = DateTime.now().millisecondsSinceEpoch;
+            payload = [for (var k = 7; k >= 0; k--) (ts >> (k * 8)) & 0xff];
+            sock.add(_packet([..._varint(1), ...payload!]));
+            pongWait = Timer(const Duration(seconds: 2), () => finish(statusRtt ?? 0));
+          } else if (status != null && id.$1 == 1) {
+            // Pong Response：负载和发出去的一致才算，量的是 Ping → Pong 的来回时间
+            final echo = body.sublist(id.$2);
+            if (payload != null &&
+                echo.length == 8 &&
+                List.generate(8, (k) => echo[k] == payload![k]).every((x) => x)) {
+              finish(clock.elapsedMilliseconds);
+            }
+          }
+        }
       } catch (e) {
+        if (status != null) return finish(statusRtt ?? 0);
         if (!done.isCompleted) done.completeError(Exception(tr.toolboxServerReturnedInvalidData));
       }
     },
-    onError: (Object e) => done.isCompleted ? null : done.completeError(Exception(tr.toolboxConnectionInterrupted(e))),
-    onDone: () => done.isCompleted ? null : done.completeError(Exception(tr.toolboxServerClosedConnection)),
+    onError: (Object e) {
+      if (status != null) return finish(statusRtt ?? 0);
+      if (!done.isCompleted) done.completeError(Exception(tr.toolboxConnectionInterrupted(e)));
+    },
+    onDone: () {
+      // 有的服务器回完状态就断开、不回 Ping：用状态请求的来回时间
+      if (status != null) return finish(statusRtt ?? 0);
+      if (!done.isCompleted) done.completeError(Exception(tr.toolboxServerClosedConnection));
+    },
   );
   final hostBytes = utf8.encode(host);
   sock.add(
@@ -364,12 +412,14 @@ Future<ServerStatus> queryServer(String address) async {
     ]),
   );
   sock.add(_packet(_varint(0)));
+  clock.start();
   try {
     return await done.future.timeout(
       const Duration(seconds: 5),
       onTimeout: () => throw Exception(tr.toolboxConnectionTimedOut),
     );
   } finally {
+    pongWait?.cancel();
     sock.destroy();
   }
 }

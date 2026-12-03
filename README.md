@@ -1,26 +1,5 @@
 # Pixel World
 
-> Pixel World is a free and open-source (Apache 2.0) third-party launcher for Minecraft: Java Edition, built with Flutter for Windows, macOS, Linux and Android.
->
-> - **Install and launch** vanilla versions and mod loaders (Forge, NeoForge, Fabric, Quilt, OptiFine and more), with per-version Java, memory and isolation settings.
-> - **Mods and resources** from Modrinth, with automatic dependency installation.
-> - **Fast downloads** from the official servers or the BMCLAPI mirror, with automatic fallback and SHA-1 verification.
-> - **Accounts**: Microsoft account sign-in through Microsoft's official OAuth device code flow (see [Authentication](#authentication)). Offline and third-party (Yggdrasil / authlib-injector) accounts are available only after game ownership has been verified with a Microsoft account.
-> - **No data collection**: no telemetry, no crash-report uploads, no author-run account server. See the [privacy policy](https://pixelworld.paperzhu.com/docs/privacy.html).
-> - **Android**: built-in game runtime with selectable renderers and touch controls.
->
-> Downloads: [Releases](https://github.com/zhuzhi-09/PixelWorld/releases) · Website: [pixelworld.paperzhu.com](https://pixelworld.paperzhu.com)
->
-> ### Authentication
->
-> 1. The player signs in on Microsoft's own sign-in page using the OAuth 2.0 device code flow (scope `XboxLive.signin`). The launcher never sees the player's password.
-> 2. The launcher exchanges the Microsoft token for Xbox Live and XSTS tokens, then signs in to Minecraft Services (`login_with_xbox`).
-> 3. It reads the player's Minecraft profile (`/minecraft/profile`). An account without a Java Edition profile (one that does not own the game) is rejected and cannot start the game.
-> 4. Offline accounts and third-party (Yggdrasil / authlib-injector) accounts can only be added and used after a Microsoft account that owns the game has signed in on this device. The launcher tells the player that this is required to verify game ownership.
-> 5. Tokens are stored only on the player's device (encrypted with DPAPI on Windows). There is no author-run account server, and no borrowed application ID is used.
->
-> Minecraft is a trademark of Mojang Studios. Pixel World is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.
-
 Pixel World 是一个跨平台的 Minecraft 启动器，本项目为轻度使用 PCL 仓储库，界面布局参考 [PCL 社区版（PCL-CE）](https://www.pclc.cc)，视觉上遵循 Google 的 Material Design 3 设计语言，使用 Flutter 开发，目标平台为 Windows、macOS、Linux 与 Android。
 
 > [!IMPORTANT]
@@ -43,13 +22,16 @@ Pixel World 是一个跨平台的 Minecraft 启动器，本项目为轻度使用
 
 - **版本**：下载与安装原版（正式版、快照、远古版、愚人节版本）；版本选择、改名、复制、删除；版本隔离（与 PCL-CE 规则相同）；每个版本单独的 Java、内存、参数等设置。
 - **模组加载器**：Forge、NeoForge、Fabric、Quilt、Legacy Fabric、LiteLoader、Cleanroom、OptiFine（独立安装，或作为模组与加载器一起安装）、LabyMod。安卓上暂时不能安装需要运行安装器的 Forge、NeoForge、Cleanroom 与 OptiFine，见「下一步」。
-- **资源**：从 Modrinth 搜索并安装模组、光影包、资源包、数据包，自动安装必需的前置模组；模组启用与禁用；存档、截图等文件管理。
+- **资源**：从 Modrinth 搜索并安装模组、整合包（.mrpack）、光影包、资源包、数据包，自动安装必需的前置模组；模组启用与禁用；存档、截图等文件管理。
 - **下载**：官方源与 BMCLAPI 镜像，失败自动回退；多线程下载；SHA-1 校验；结尾的慢连接自动换节点。
-- **账户**：微软正版登录；为了正版验证，需要先登录一次拥有 Minecraft 的微软账户，之后才能使用离线账户和外置登录（authlib-injector）。账户在 Windows 上用 DPAPI 加密保存。
+- **账户**：微软正版登录（官方设备代码流程，安卓上切到浏览器授权后被系统杀掉也能接着完成）；为了正版验证，需要先登录一次拥有 Minecraft 的微软账户，之后才能使用离线账户和外置登录（authlib-injector）。账户在 Windows 上用 DPAPI 加密保存，不经过任何作者自建的服务器。
 - **Java**：自动查找本机 Java，缺少时按版本需要自动下载。
+- **隐私与更新**：没有统计和崩溃上报；检查更新时只接受带发布签名的更新信息。隐私说明见[官网](https://pixelworld.paperzhu.com/docs/privacy.html)。
 - **启动与排错**：启动游戏、游戏日志、崩溃分析；可选的 AI 排障助手（自填接口），可以查看日志、搜索并安装模组、修改配置文件、备份与恢复，每次修改都需要你确认。
+- **工具**：电脑和手机在同一 Wi-Fi 下互传存档、模组和配置；皮肤与头像；服务器查询。
+- **个性化**：背景图片（面板变毛玻璃，主题色从图里自动取）；首页「标准 / 上下 / 极简」三种布局。
 - **从 PCL-CE 迁移**：导入全局设置、游戏文件夹与账户；直接使用 PCL-CE 的版本文件夹与版本设置。
-- **安卓**：内置游戏运行时，支持 1.0 到 26.x 的 Java 版；渲染器可选 MobileGlues、Zink（Adreno 上使用 Turnip）、系统 GLES；触屏操作按键与摇杆。
+- **安卓**：内置游戏运行时，支持 1.7 及以上的 Java 版（到 26.x）；渲染器可选 MobileGlues、Zink（Adreno 上使用 Turnip）、系统 GLES；触屏操作按键与摇杆，也可以一键装 TouchController 模组。
 
 ### 下一步
 
@@ -58,20 +40,20 @@ Pixel World 是一个跨平台的 Minecraft 启动器，本项目为轻度使用
 
 ### 计划支持
 
-- Linux 桌面集成（.deb/AppImage）与更多发行版验证。
-- 整合包安装（Modrinth、CurseForge）。
+- Linux 正式版与更多发行版验证。
+- CurseForge 整合包安装。
 - 安卓：手柄、自定义按键布局，更多渲染器选项。
 
 ## 下载
 
-在 [Releases](https://github.com/zhuzhi-09/PixelWorld/releases) 页面下载：
+在 [Releases](https://github.com/zhuzhi-09/PixelWorld/releases) 页面或[官网](https://pixelworld.paperzhu.com)下载：
 
 - **正式版**：推送 `v*` 标签时自动构建发布。
 - **Nightly**：`main` 分支每次更新后自动构建，发布为名为 `nightly` 的预发布版本，包含最新改动，可能不稳定。
 
 ## 构建
 
-需要 Flutter 3.47 或更高版本。Windows 构建另需 Visual Studio 2022 的“使用 C++ 的桌面开发”工作负载（含 C++ CMake 工具）。
+需要 Flutter 3.47.9（与 CI 一致）。Windows 构建另需 Visual Studio 2022 的“使用 C++ 的桌面开发”工作负载（含 C++ CMake 工具）。
 
 ```bash
 flutter pub get
@@ -95,7 +77,7 @@ dart run tool/build_installer.dart
 flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons
 ```
 
-自动发布由 [.github/workflows/release.yml](.github/workflows/release.yml) 完成。安卓的发布签名来自仓库 Secrets：`ANDROID_KEYSTORE_BASE64`（密钥库的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`；没有配置时使用调试签名。
+自动发布由 [.github/workflows/release.yml](.github/workflows/release.yml) 完成，PR 的自动检查与试用包由 [.github/workflows/ci.yml](.github/workflows/ci.yml) 完成。官网的更新信息用仓库 Secret `UPDATE_SIGNING_KEY`（Ed25519）签名。安卓的发布签名来自仓库 Secrets：`ANDROID_KEYSTORE_BASE64`（密钥库的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`；没有配置时使用调试签名。
 
 ## 许可证
 

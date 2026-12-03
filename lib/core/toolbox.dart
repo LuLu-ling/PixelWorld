@@ -416,7 +416,12 @@ Future<ServerStatus> queryServer(String address) async {
   try {
     return await done.future.timeout(
       const Duration(seconds: 5),
-      onTimeout: () => throw Exception(tr.toolboxConnectionTimedOut),
+      onTimeout: () {
+        // 状态已经到了，只是 Pong 还没等到：不算失败，用状态请求的来回时间
+        if (status == null) throw Exception(tr.toolboxConnectionTimedOut);
+        finish(statusRtt ?? 0);
+        return done.future;
+      },
     );
   } finally {
     pongWait?.cancel();

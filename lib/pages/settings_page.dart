@@ -209,6 +209,7 @@ class _AppearanceSection extends StatelessWidget {
               trailing: DropdownButton<String>(
                 focusColor: Colors.transparent,
                 value: cfg.homeLayout,
+                padding: const EdgeInsetsDirectional.only(start: 12),
                 underline: const SizedBox.shrink(),
                 borderRadius: BorderRadius.circular(12),
                 items: [for (final v in homeLayouts) DropdownMenuItem(value: v, child: Text(l.homeLayoutName(v)))],

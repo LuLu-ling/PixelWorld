@@ -971,6 +971,7 @@ class _FilesState extends State<_Files> {
                     return Card.filled(
                       color: scheme.surfaceContainerLow,
                       margin: const EdgeInsets.only(bottom: 6),
+                      clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         leading: Icon(
                           f.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,

@@ -241,6 +241,7 @@ class _VersionsPageState extends State<VersionsPage> {
                                           ? scheme.secondaryContainer
                                           : scheme.surfaceContainerLow,
                                       margin: const EdgeInsets.only(bottom: 8),
+                                      clipBehavior: Clip.antiAlias,
                                       child: ListTile(
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                                         leading: versionIcon(v, color: scheme.primary),

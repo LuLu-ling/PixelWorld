@@ -121,9 +121,13 @@ class _AiMcpSettingsState extends State<AiMcpSettings> {
       if (readOnlyTools) return Text(context.l10n.aiMcpSettingsReadOnlyActionsOnly, style: muted);
       // 弹出菜单会自动避开屏幕边缘（下拉框贴着右边时菜单会被截掉）
       final current = McpPolicy.parse(cfg.aiMcpPolicy[id]);
+      const borderRadius = BorderRadius.all(Radius.circular(12));
       return PopupMenuButton<McpPolicy>(
         initialValue: current,
         tooltip: context.l10n.aiMcpSettingsPermissions,
+        borderRadius: borderRadius,
+        shape: const RoundedRectangleBorder(borderRadius: borderRadius),
+        clipBehavior: Clip.antiAlias,
         onSelected: (v) => _setPolicy(state, id, v),
         itemBuilder: (_) => [for (final p in McpPolicy.values) PopupMenuItem(value: p, child: Text(p.label))],
         child: Padding(
